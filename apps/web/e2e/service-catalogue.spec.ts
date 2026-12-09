@@ -79,7 +79,7 @@ test('offers the State’s LGAs instead of a free-text box', async ({ page }) =>
   const select = page.locator('#loc-lga');
   await expect(select).toBeVisible();
   // A typed LGA is a location the assistant can never match a citizen to.
-  await expect(select.locator('option')).toHaveCount(17);
+  await expect(select.locator('option')).toHaveCount(11);
   await expect(select.locator('option', { hasText: 'Gombe' })).toHaveCount(1);
 });
 
@@ -106,7 +106,7 @@ test('says plainly what happens when nothing is offered', async ({ page }) => {
   }
 
   // And the coverage note states the real figure rather than a vague hint.
-  const coverage = page.getByText(/of 17 LGAs/i);
+  const coverage = page.getByText(/of 11 LGAs/i);
   if ((await coverage.count()) > 0) {
     await expect(coverage.first()).toBeVisible();
   }
