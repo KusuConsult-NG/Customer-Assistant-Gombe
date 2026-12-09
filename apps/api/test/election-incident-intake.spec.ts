@@ -47,6 +47,17 @@ beforeAll(async () => {
   app = moduleRef.createNestApplication();
   await app.init();
 
+  await prisma.pollingUnit.upsert({
+    where: { code: UNIT },
+    update: {},
+    create: {
+      code: UNIT,
+      name: 'KULUM / WURO WAKILI, KOFAR JAURO',
+      lga: 'Akko',
+      registrationArea: 'Kalshingi',
+    },
+  });
+
   const org = await prisma.organization.create({
     data: {
       name: 'Gombe Situation Room (test)',
