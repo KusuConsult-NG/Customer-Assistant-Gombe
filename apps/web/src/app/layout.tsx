@@ -363,6 +363,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                           link('/white-label', <Building2 className="w-4 h-4" />, 'Campaign Branding'),
                           link('/settings', <Settings className="w-4 h-4" />, 'System Settings'),
                         ])}
+
+                        {user?.isPlatformAdmin && (
+                          <>
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 px-3 py-1.5 mt-4">State Platform</p>
+                            <SidebarLink href="/platform" icon={<Landmark className="w-4 h-4" />} label="Platform Console" pathname={pathname} theme={theme} onClick={() => setSidebarOpen(false)} />
+                          </>
+                        )}
                       </>
                     );
                   })()}
