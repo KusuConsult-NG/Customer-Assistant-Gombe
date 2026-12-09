@@ -89,12 +89,12 @@ async function openAs(page: Page, member: Member, path = '/') {
   await page.waitForLoadState('networkidle');
 }
 
-const ADMIN_ONLY = ['Automation Workflows', 'WhatsApp Broadcasts', 'Agent Provisioning', 'Branding & White Label'];
+const ADMIN_ONLY = ['Escalation Workflows', 'Voice Agent & Hotline', 'Campaign Branding', 'System Settings'];
 
 test('an administrator still sees the whole dashboard', async ({ page }) => {
   await openAs(page, await seedMember('ADMIN'));
   const nav = page.locator('nav');
-  for (const label of [...ADMIN_ONLY, 'Appointments', 'Callback Queue', 'Citizens & Contacts']) {
+  for (const label of [...ADMIN_ONLY, 'Incidents & Triage', 'Callback Queue', 'Contacts & Supporters']) {
     await expect(nav.getByText(label, { exact: false }).first()).toBeVisible({ timeout: 15000 });
   }
 });
@@ -105,7 +105,7 @@ test('a front-desk officer is not offered the agency administration screens', as
 
   // Their own work is there.
   await expect(nav.getByText('Callback Queue', { exact: false }).first()).toBeVisible({ timeout: 15000 });
-  await expect(nav.getByText('Appointments', { exact: false }).first()).toBeVisible();
+  await expect(nav.getByText('Incidents & Triage', { exact: false }).first()).toBeVisible();
 
   // The administration surface is not.
   for (const label of ADMIN_ONLY) {
