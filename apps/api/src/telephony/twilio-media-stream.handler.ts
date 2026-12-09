@@ -70,6 +70,14 @@ import { WebhookDispatcherService } from '../webhooks/webhook-dispatcher.service
 import { ChannelType, MessageSender, bookedAppointmentId } from '@ace/shared-types';
 import { prisma, withTelephonyCredentials, normalizePhoneNumber, phoneNumberVariants, ensureContactForPhone } from '@ace/database';
 import { queueHandoffCallback, handoffCallbackPromise } from './handoff-callback';
+import { isInformationalQuery, sharedVoicePrefetch, PREFETCH_MAX_MS } from './voice-session';
+import { FastPathService } from '../knowledge/fast-path/fast-path.service';
+
+// Process-wide active call counter so /api/health and release drains know when 0 calls are live.
+let activeVoiceCalls = 0;
+export function activeVoiceCallsCount(): number {
+  return activeVoiceCalls;
+}
 
 // Early-audio buffer cap: 250 frames × 20 ms = 5 seconds maximum
 const MAX_EARLY_BUFFER_FRAMES = 250;
@@ -125,6 +133,11 @@ export class TwilioMediaStreamHandler {
   private logger       = new AceLogger('TwilioMediaStreamHandler');
   private orchestrator = new ConversationOrchestrator();
   private sessions     = new Map<string, CallSession>();
+  private fastPath     = new FastPathService();
+
+  getActiveCallCount(): number {
+    return this.sessions.size;
+  }
 
   constructor(
     private readonly voiceAiService: VoiceAiService,
@@ -264,6 +277,7 @@ export class TwilioMediaStreamHandler {
       handoffAttempted:    false,
     };
     this.sessions.set(callSid, built);
+    activeVoiceCalls = this.sessions.size;
 
     // Start Deepgram — frames that arrive before it opens are buffered
     built.deepgramWs = await this.voiceAiService.createDeepgramWsForOrg(resolvedOrgId);
@@ -457,6 +471,17 @@ export class TwilioMediaStreamHandler {
   // ─── Utterance queue (FIX 7) ─────────────────────────────────────────────
 
   private enqueue(session: CallSession, text: string, twilioWs: WebSocket): void {
+    // Speculative prefetch (PREFETCH_MAX_MS ≈ 900 ms) ahead of LLM turn for
+    // informational queries so fast-path hits resolve in 5–50 ms and slow RAG
+    // promises remain in flight for reuse by search-knowledge.
+    if (isInformationalQuery(text)) {
+      void sharedVoicePrefetch.prefetch(
+        session.organizationId,
+        text,
+        async () => this.fastPath.lookup(session.organizationId, text),
+        PREFETCH_MAX_MS,
+      );
+    }
     session.utteranceQueue.push({ text, enqueuedAt: new Date() });
     this.drainQueue(session, twilioWs).catch((err) =>
       this.logger.error('Unexpected error in drainQueue', err as Error, { callSid: session.callSid })
@@ -703,6 +728,7 @@ export class TwilioMediaStreamHandler {
       if (session.twilioWs.readyState === WebSocket.OPEN) session.twilioWs.close();
     } catch {}
     this.sessions.delete(callSid);
+    activeVoiceCalls = this.sessions.size;
 
     // ── FIX 9: Real call duration ─────────────────────────────────────────
     const duration = Math.floor((Date.now() - session.startedAt.getTime()) / 1000);

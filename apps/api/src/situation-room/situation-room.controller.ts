@@ -119,7 +119,20 @@ export class SituationRoomController {
 
   @Post('reporters')
   @Roles('OWNER', 'ADMIN')
-  upsertReporter(@Req() req: { user: AuthUser }, @Body() body: UpsertReporterInput) {
+  upsertReporter(
+    @Req() req: { user: AuthUser },
+    @Body()
+    body: {
+      code?: string;
+      fullName: string;
+      phoneNumber: string;
+      role?: UpsertReporterInput['role'];
+      deployedLga?: string | null;
+      deployedRegistrationArea?: string | null;
+      deployedPollingUnitCode?: string | null;
+      note?: string | null;
+    },
+  ) {
     return this.ops.upsertReporter(req.user.organizationId, body);
   }
 
@@ -146,7 +159,20 @@ export class SituationRoomController {
 
   @Post('check-in')
   @Roles('OWNER', 'ADMIN', 'AGENT')
-  recordCheckIn(@Req() req: { user: AuthUser }, @Body() body: CheckInInput) {
+  recordCheckIn(
+    @Req() req: { user: AuthUser },
+    @Body()
+    body: {
+      pollingUnitCode: string;
+      reporterId?: string | null;
+      reporterCode?: string | null;
+      milestone: CheckInInput['milestone'];
+      bvasWorking?: boolean;
+      accreditedVotersCount?: number;
+      channel?: string;
+      notes?: string;
+    },
+  ) {
     return this.ops.recordCheckIn(req.user.organizationId, body);
   }
 
@@ -159,7 +185,23 @@ export class SituationRoomController {
 
   @Post('results')
   @Roles('OWNER', 'ADMIN', 'AGENT')
-  submitResult(@Req() req: { user: AuthUser }, @Body() body: SubmitResultInput) {
+  submitResult(
+    @Req() req: { user: AuthUser },
+    @Body()
+    body: {
+      pollingUnitCode: string;
+      accreditedVoters: number;
+      votesByParty: Record<string, number>;
+      validVotes?: number;
+      rejectedVotes?: number;
+      totalVotesCast?: number;
+      ec8aEvidenceId?: string | null;
+      submittedByReporterId?: string | null;
+      submittedByUserId?: string | null;
+      channel?: string;
+      notes?: string | null;
+    },
+  ) {
     return this.ops.submitResult(req.user.organizationId, {
       ...body,
       submittedByUserId: req.user.userId,

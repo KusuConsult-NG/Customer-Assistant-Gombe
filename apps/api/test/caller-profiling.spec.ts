@@ -987,7 +987,7 @@ describe('The Contact Centre script on the phone line', () => {
     });
 
     it('an active emergency still comes before the script', () => {
-      expect(shared()).toMatch(/Only an active life-threatening emergency \(ongoing attack, fire, flood or injury\) comes first/);
+      expect(shared()).toMatch(/Only an active life-threatening emergency \(ongoing attack, violence, ballot snatching, fire, or injury\) comes first/);
       expect(shared()).toMatch(/The one exception is an active emergency/);
       expect(SYSTEM_PROMPT).toMatch(/Before calling create-ticket \(except during an active life-threatening emergency\)/);
     });

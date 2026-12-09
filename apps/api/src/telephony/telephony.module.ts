@@ -14,6 +14,7 @@ import { CallbacksController } from './callbacks.controller';
 import { SipTrunkOriginationService } from './sip-trunk-origination.service';
 import { ElevenLabsApi } from '../agent-tools/elevenlabs-client';
 import { VoiceReadinessService } from './voice-readiness.service';
+import { TtsCacheService } from './tts-cache.service';
 
 @Module({
   // AuthModule exports JwtService, used by VoiceStreamGateway to authenticate
@@ -28,8 +29,9 @@ import { VoiceReadinessService } from './voice-readiness.service';
     // is exactly what it was before this existed.
     BrowserCallingService,
 
-    // Voice AI: Deepgram STT + ElevenLabs TTS
+    // Voice AI: Deepgram STT + ElevenLabs TTS + PII-safe pre-rendered TTS disk cache
     VoiceAiService,
+    TtsCacheService,
 
     // Shared broadcast bridge between raw WS handler and Socket.IO gateway
     CallBroadcastService,
@@ -69,6 +71,7 @@ import { VoiceReadinessService } from './voice-readiness.service';
     // live call the same way — a second implementation of "move the call" is a
     // second thing that can silently stop moving it.
     VoiceAiService,
+    TtsCacheService,
 
     // The console's "call now" button goes through the dispatcher's own claim.
     CallbackDispatcherService,

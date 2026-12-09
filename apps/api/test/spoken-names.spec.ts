@@ -51,7 +51,7 @@ describe('Honours after an official\'s name', () => {
       aiPersonaPrompt: null,
     });
     expect(prompt).toMatch(/NAMES AND TITLES/);
-    expect(prompt).toMatch(/Rt\. Hon\. Joyce Lohya Ramnap, M N I/);
+    expect(prompt).toMatch(/Sardaunan Gombe/);
     expect(prompt).toMatch(/never shorten|Never shorten/);
   });
 });

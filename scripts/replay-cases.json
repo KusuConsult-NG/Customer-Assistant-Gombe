@@ -1,0 +1,97 @@
+{
+  "_about": "Recorded-call replay suite for Customer-Assistant-Gombe. Every live-call defect gets added here permanently so it can never regress.",
+  "cases": [
+    {
+      "id": "mda-gohealth-asr-mishearing",
+      "description": "Phonetic ASR 'go health' normalizes to GOHEALTH and hits MDA fast-path in < 50ms",
+      "type": "fast_path",
+      "organizationId": "gombe-state-default",
+      "input": "What services does go health offer in Gombe?",
+      "expectTier": "mda_index",
+      "expectContains": ["GOHEALTH", "Informal Sector"],
+      "expectMaxMs": 50
+    },
+    {
+      "id": "principal-officer-governor",
+      "description": "Executive Governor lookup returns verified name from verified-leadership.json",
+      "type": "fast_path",
+      "organizationId": "gombe-state-default",
+      "input": "Who is the Executive Governor of Gombe State?",
+      "expectTier": "mda_index",
+      "expectContains": ["Muhammadu Inuwa Yahaya"],
+      "expectMaxMs": 50
+    },
+    {
+      "id": "unconfirmed-commissioner-honesty",
+      "description": "Unconfirmed commissioner name is NEVER invented; offers desk officer callback",
+      "type": "fast_path",
+      "organizationId": "gombe-state-default",
+      "input": "Who is the Commissioner for Ministry of Health?",
+      "expectTier": "mda_index",
+      "expectContains": ["not confirmed in our records", "callback"],
+      "expectMaxMs": 50
+    },
+    {
+      "id": "project-dadin-kowa-hydropower",
+      "description": "Verified Dadin Kowa Dam hydropower project hits project catalog with follow-up fields",
+      "type": "fast_path",
+      "organizationId": "gombe-state-default",
+      "input": "Tell me about the Dadin Kowa Dam hydropower project",
+      "expectTier": "project_index",
+      "expectContains": ["40 megawatt", "Yamaltu/Deba"],
+      "expectMaxMs": 50
+    },
+    {
+      "id": "phonetic-root-project-no-hallucination",
+      "description": "Phone ASR 'root project' normalizes to 'road project' and honestly reports no confirmed road projects list",
+      "type": "fast_path",
+      "organizationId": "gombe-state-default",
+      "input": "What root project is going on in Bill early?",
+      "expectTier": "project_index",
+      "expectContains": ["do not have a confirmed list", "Billiri", "Ministry of Budget and Economic Planning"],
+      "expectMaxMs": 50
+    },
+    {
+      "id": "complaint-not-hijacked-by-fast-path",
+      "description": "NON_*_RE exclusion guard ensures citizen road complaints are NEVER hijacked by MDA or project indexes",
+      "type": "fast_path_excluded",
+      "organizationId": "gombe-state-default",
+      "input": "My road in Akko is bad and full of potholes, I want to report it",
+      "expectNull": true
+    },
+    {
+      "id": "emergency-not-hijacked-by-fast-path",
+      "description": "NON_*_RE exclusion guard ensures active fire/security emergencies are NEVER hijacked by fast-path",
+      "type": "fast_path_excluded",
+      "organizationId": "gombe-state-default",
+      "input": "There is a fire outbreak near Ministry of Health right now!",
+      "expectNull": true
+    },
+    {
+      "id": "out-of-state-place-flagged",
+      "description": "Out-of-state mention (Bauchi/Lagos) is flagged explicitly rather than guessed as a Gombe LGA",
+      "type": "location",
+      "input": "I am calling from Bauchi",
+      "expectMatchType": "out_of_state",
+      "expectOutOfStateName": "Bauchi"
+    },
+    {
+      "id": "safe-write-refuses-no",
+      "description": "Safe Writes guard refuses create_ticket when caller's last utterance starts with 'No'",
+      "type": "safe_write",
+      "action": "create_ticket",
+      "callerLastUtterance": "No, that is the wrong ward",
+      "expectAllowed": false
+    },
+    {
+      "id": "tts-cache-rejects-pii",
+      "description": "PII-safe disk cache refuses personalized greetings, phone numbers, and ticket references",
+      "type": "tts_cache_guard",
+      "utterances": [
+        { "text": "Thank you, Musa Ibrahim, your reference is TCK-00412.", "expectCacheable": false },
+        { "text": "We will call you back on 08031234567.", "expectCacheable": false },
+        { "text": "Thank you for that information.", "expectCacheable": true }
+      ]
+    }
+  ]
+}

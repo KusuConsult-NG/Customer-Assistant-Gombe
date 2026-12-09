@@ -88,13 +88,14 @@ export default function PollingUnitsPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
+      const bvasVal = bvasWorking === '' ? undefined : bvasWorking === 'yes';
       const res = await apiFetch(`${API_URL}/api/situation-room/check-in`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           pollingUnitCode: puCode,
-          milestone,
-          bvasWorking: bvasWorking === '' ? undefined : bvasWorking === 'yes',
+          milestone: milestone,
+          bvasWorking: bvasVal,
           channel: 'WEB',
           notes: notes.trim() || undefined,
         }),
@@ -122,7 +123,7 @@ export default function PollingUnitsPage() {
             <MapPin className="h-6 w-6 text-emerald-600" />
             Polling Units &amp; Election-Day Milestones (2,988 PUs)
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Track agent arrival, INEC materials, BVAS status, voting start, counting, and Form EC8A submission across all 11 LGAs and 114 wards.
           </p>
         </div>
@@ -140,23 +141,23 @@ export default function PollingUnitsPage() {
       {t && (
         <section className="grid gap-3 sm:grid-cols-5">
           <div className="rounded-lg border bg-white dark:bg-slate-900 p-3.5">
-            <div className="text-xs uppercase text-slate-500">Polling Units</div>
+            <div className="text-xs uppercase text-slate-500 dark:text-slate-400">Polling Units</div>
             <div className="mt-1 text-2xl font-bold">{t.totalUnits.toLocaleString()}</div>
           </div>
           <div className="rounded-lg border bg-white dark:bg-slate-900 p-3.5">
-            <div className="text-xs uppercase text-slate-500">Checked In</div>
+            <div className="text-xs uppercase text-slate-500 dark:text-slate-400">Checked In</div>
             <div className="mt-1 text-2xl font-bold text-emerald-600">{t.checkedIn.toLocaleString()}</div>
           </div>
           <div className="rounded-lg border bg-white dark:bg-slate-900 p-3.5">
-            <div className="text-xs uppercase text-slate-500">Materials Arrived</div>
+            <div className="text-xs uppercase text-slate-500 dark:text-slate-400">Materials Arrived</div>
             <div className="mt-1 text-2xl font-bold text-blue-600">{t.materialsArrived.toLocaleString()}</div>
           </div>
           <div className="rounded-lg border bg-white dark:bg-slate-900 p-3.5">
-            <div className="text-xs uppercase text-slate-500">BVAS Issues</div>
+            <div className="text-xs uppercase text-slate-500 dark:text-slate-400">BVAS Issues</div>
             <div className="mt-1 text-2xl font-bold text-red-600">{t.bvasFailed.toLocaleString()}</div>
           </div>
           <div className="rounded-lg border bg-white dark:bg-slate-900 p-3.5">
-            <div className="text-xs uppercase text-slate-500">EC8A Submitted</div>
+            <div className="text-xs uppercase text-slate-500 dark:text-slate-400">EC8A Submitted</div>
             <div className="mt-1 text-2xl font-bold text-indigo-600">{t.ec8aSubmitted.toLocaleString()}</div>
           </div>
         </section>
@@ -164,7 +165,7 @@ export default function PollingUnitsPage() {
 
       {/* Quick check-in form */}
       <form onSubmit={recordCheckIn} className="rounded-lg border bg-white dark:bg-slate-900 p-4 space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-2">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 flex items-center gap-2">
           <CheckCircle2 className="h-4 w-4 text-emerald-600" /> Log Polling Unit Milestone
         </h2>
         <div className="grid gap-3 sm:grid-cols-4">
@@ -210,7 +211,7 @@ export default function PollingUnitsPage() {
       {/* 11-LGA matrix */}
       <section className="rounded-lg border bg-white dark:bg-slate-900 p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             LGA Milestone Matrix (click an LGA to inspect polling units)
           </h2>
           {selectedLga && (
@@ -222,7 +223,7 @@ export default function PollingUnitsPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left text-xs uppercase text-slate-500">
+              <tr className="border-b text-left text-xs uppercase text-slate-500 dark:text-slate-400">
                 <th className="py-2 pr-3">LGA</th>
                 <th className="py-2 pr-3 text-right">PUs</th>
                 <th className="py-2 pr-3 text-right">Assigned</th>
@@ -260,13 +261,13 @@ export default function PollingUnitsPage() {
       {/* Unit drilldown when an LGA is selected */}
       {selectedLga && (data?.units ?? []).length > 0 && (
         <section className="rounded-lg border bg-white dark:bg-slate-900 p-4 space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             {selectedLga} Polling Units ({data?.units.length})
           </h2>
           <div className="overflow-x-auto max-h-[480px] overflow-y-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b text-left uppercase text-slate-500">
+                <tr className="border-b text-left uppercase text-slate-500 dark:text-slate-400">
                   <th className="py-2 pr-3">PU Code</th>
                   <th className="py-2 pr-3">Ward / Name</th>
                   <th className="py-2 pr-3">Assigned Agent</th>
@@ -280,13 +281,13 @@ export default function PollingUnitsPage() {
                     <td className="py-2 pr-3 font-mono font-semibold">{u.code}</td>
                     <td className="py-2 pr-3">
                       <div className="font-medium">{u.name}</div>
-                      <div className="text-slate-500">{u.registrationArea}</div>
+                      <div className="text-slate-500 dark:text-slate-400">{u.registrationArea}</div>
                     </td>
                     <td className="py-2 pr-3">
                       {u.assignedAgent ? (
                         <div>
                           <div>{u.assignedAgent.fullName}</div>
-                          <div className="font-mono text-slate-500">{u.assignedAgent.phoneNumber}</div>
+                          <div className="font-mono text-slate-500 dark:text-slate-400">{u.assignedAgent.phoneNumber}</div>
                         </div>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-amber-600">

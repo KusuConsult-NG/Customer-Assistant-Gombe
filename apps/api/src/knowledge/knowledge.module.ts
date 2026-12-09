@@ -5,12 +5,13 @@ import { KnowledgeController } from './knowledge.controller';
 import { FaqService } from './faq.service';
 import { FaqController } from './faq.controller';
 import { DocumentWorkerHost } from './document-worker.host';
+import { FastPathService } from './fast-path/fast-path.service';
 
 @Module({
   // DocumentWorkerHost starts the BullMQ ingestion worker in-process when
   // REDIS_URL is set — without it, enqueued uploads are never consumed.
-  providers: [KnowledgeService, FaqService, DocumentWorkerHost, KnowledgeGovernanceService],
+  providers: [KnowledgeService, FaqService, DocumentWorkerHost, KnowledgeGovernanceService, FastPathService],
   controllers: [KnowledgeController, FaqController],
-  exports: [KnowledgeService, FaqService],
+  exports: [KnowledgeService, FaqService, FastPathService],
 })
 export class KnowledgeModule {}

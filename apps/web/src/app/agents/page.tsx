@@ -81,15 +81,17 @@ export default function PartyAgentsPage() {
     e.preventDefault();
     setSaving(true);
     try {
+      const trimmedPu = puCode.trim();
+      const lgaVal = trimmedPu ? undefined : deployedLga;
       const res = await apiFetch(`${API_URL}/api/situation-room/reporters`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          fullName,
-          phoneNumber,
+          fullName: fullName,
+          phoneNumber: phoneNumber,
           role: agentRole,
-          deployedLga: puCode.trim() ? undefined : deployedLga,
-          deployedPollingUnitCode: puCode.trim() || undefined,
+          deployedLga: lgaVal,
+          deployedPollingUnitCode: trimmedPu || undefined,
           code: code.trim() || undefined,
         }),
       });
@@ -174,7 +176,7 @@ export default function PartyAgentsPage() {
             <ShieldCheck className="h-6 w-6 text-emerald-600" />
             Party Agents &amp; Coordinators Roster
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Accredited polling unit agents, ward/LGA coordinators, legal officers, and media monitors matched automatically on calls and 2G SMS.
           </p>
         </div>
@@ -192,21 +194,21 @@ export default function PartyAgentsPage() {
       {s && (
         <section className="grid gap-4 sm:grid-cols-4">
           <div className="rounded-lg border bg-white dark:bg-slate-900 p-4">
-            <div className="text-xs uppercase text-slate-500">Total Gombe PUs</div>
+            <div className="text-xs uppercase text-slate-500 dark:text-slate-400">Total Gombe PUs</div>
             <div className="mt-1 text-2xl font-bold">{s.totalPollingUnits.toLocaleString()}</div>
           </div>
           <div className="rounded-lg border bg-white dark:bg-slate-900 p-4">
-            <div className="text-xs uppercase text-slate-500">PUs with Assigned Agent</div>
+            <div className="text-xs uppercase text-slate-500 dark:text-slate-400">PUs with Assigned Agent</div>
             <div className="mt-1 text-2xl font-bold text-emerald-600">
-              {s.coveredPollingUnits.toLocaleString()} <span className="text-sm font-normal text-slate-500">({pct}%)</span>
+              {s.coveredPollingUnits.toLocaleString()} <span className="text-sm font-normal text-slate-500 dark:text-slate-400">({pct}%)</span>
             </div>
           </div>
           <div className="rounded-lg border bg-white dark:bg-slate-900 p-4">
-            <div className="text-xs uppercase text-slate-500">Uncovered Polling Units</div>
+            <div className="text-xs uppercase text-slate-500 dark:text-slate-400">Uncovered Polling Units</div>
             <div className="mt-1 text-2xl font-bold text-amber-600">{s.uncoveredPollingUnits.toLocaleString()}</div>
           </div>
           <div className="rounded-lg border bg-white dark:bg-slate-900 p-4">
-            <div className="text-xs uppercase text-slate-500">Active Agents Listed</div>
+            <div className="text-xs uppercase text-slate-500 dark:text-slate-400">Active Agents Listed</div>
             <div className="mt-1 text-2xl font-bold">{s.totalShown.toLocaleString()}</div>
           </div>
         </section>
@@ -215,7 +217,7 @@ export default function PartyAgentsPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Add single agent */}
         <form onSubmit={addAgent} className="rounded-lg border bg-white dark:bg-slate-900 p-4 space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-2">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 flex items-center gap-2">
             <Plus className="h-4 w-4" /> Accredit Agent / Coordinator
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -276,10 +278,10 @@ export default function PartyAgentsPage() {
 
         {/* Bulk CSV import */}
         <div className="rounded-lg border bg-white dark:bg-slate-900 p-4 space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-2">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 flex items-center gap-2">
             <Upload className="h-4 w-4" /> Bulk CSV Import (up to 3,500 agents)
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Columns: <code>fullName, phoneNumber, role, pollingUnitCode, lga, code</code>. Polling unit codes are checked against Gombe&apos;s 2,988-unit register.
           </p>
           <textarea
@@ -352,7 +354,7 @@ export default function PartyAgentsPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left text-xs uppercase text-slate-500">
+              <tr className="border-b text-left text-xs uppercase text-slate-500 dark:text-slate-400">
                 <th className="py-2 pr-3">Code</th>
                 <th className="py-2 pr-3">Name</th>
                 <th className="py-2 pr-3">Phone</th>
@@ -369,7 +371,7 @@ export default function PartyAgentsPage() {
                   <td className="py-2 pr-3 font-medium">{r.fullName}</td>
                   <td className="py-2 pr-3 font-mono text-xs">{r.phoneNumber}</td>
                   <td className="py-2 pr-3 text-xs">{r.role}</td>
-                  <td className="py-2 pr-3 text-xs text-slate-500">
+                  <td className="py-2 pr-3 text-xs text-slate-500 dark:text-slate-400">
                     {r.deployedLga || '—'}{r.deployedRegistrationArea ? ` · ${r.deployedRegistrationArea}` : ''}
                   </td>
                   <td className="py-2 pr-3 font-mono text-xs">{r.deployedPollingUnitCode || '—'}</td>
@@ -385,7 +387,7 @@ export default function PartyAgentsPage() {
               ))}
               {!loading && (data?.reporters ?? []).length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-6 text-center text-slate-500">
+                  <td colSpan={7} className="py-6 text-center text-slate-500 dark:text-slate-400">
                     No party agents loaded yet. Add an agent above or paste your CSV deployment sheet.
                   </td>
                 </tr>

@@ -1,6 +1,7 @@
 import { Controller, Get, Logger, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { prisma } from '@ace/database';
+import { activeVoiceCallsCount } from './telephony/twilio-media-stream.handler';
 
 /**
  * Liveness and readiness are different questions, and answering them with one
@@ -57,6 +58,7 @@ export class AppController {
         process.env.GIT_COMMIT_SHA ||
         process.env.SOURCE_VERSION ||
         'unknown',
+      activeCalls: activeVoiceCallsCount(),
     };
   }
 

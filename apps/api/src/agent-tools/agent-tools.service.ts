@@ -25,6 +25,11 @@
  * in as organizationId — never read from the request body.
  */
 import { reportRegisteredReply, urgentReportReply, spokenReference } from './spoken-replies';
+import { formatForSpeech } from './spoken-formatter';
+import { checkSafeWriteConfirmation } from './write-confirmation.guard';
+import { FastPathService } from '../knowledge/fast-path/fast-path.service';
+import { normalizePhoneAsr } from '../knowledge/fast-path/phonetic-normalizer';
+import { sharedVoicePrefetch } from '../telephony/voice-session';
 import {
   classifyIncident,
   incidentType as lookupIncidentType,
@@ -1409,6 +1414,8 @@ export class AgentToolsService implements OnModuleInit, OnModuleDestroy {
       noReadBack?: boolean | string;
       /** An accreditation code the reporter read out, when calling from another handset. */
       reporterCode?: string;
+      /** Caller's last utterance right before save — refused in code if starting with "No". */
+      callerLastUtterance?: string;
     }
   ): Promise<ToolResult> {
     try {
@@ -1433,6 +1440,19 @@ export class AgentToolsService implements OnModuleInit, OnModuleDestroy {
         : MEDICAL.test(text)
         ? 'medical'
         : null;
+
+      // Safe Writes guard: refuse in code if the caller's last utterance starts with "No".
+      const safeWrite = checkSafeWriteConfirmation('create_ticket', {
+        callerLastUtterance: input.callerLastUtterance,
+        isActiveEmergency: Boolean(wordsSay && yes(input.isOngoing)),
+      });
+      if (!safeWrite.allowed) {
+        return {
+          ok: false,
+          speak: safeWrite.speak!,
+          data: { refused: true, reason: safeWrite.reason },
+        };
+      }
       const ongoing = yes(input.isOngoing);
 
       // ── Election incident path ────────────────────────────────────────────
@@ -1925,50 +1945,82 @@ export class AgentToolsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  private readonly fastPath = new FastPathService();
+
   async searchKnowledge(organizationId: string, query: string): Promise<ToolResult> {
     try {
-      const q = (query ?? '').trim();
-      if (!q) {
+      const rawQ = (query ?? '').trim();
+      if (!rawQ) {
         return { ok: true, speak: 'Could you tell me a little more about what you need?', data: {} };
       }
 
-      /** Strip markdown so Sarah speaks clean plain-English sentences */
-      const stripMd = (text: string): string =>
-        text
-          .replace(/^#{1,6}\s+/gm, '')
-          .replace(/\*\*(.+?)\*\*/g, '$1')
-          .replace(/\*(.+?)\*/g, '$1')
-          .replace(/^[-*]\s+/gm, '')
-          .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-          .replace(/`{1,3}[^`]*`{1,3}/g, '')
-          .replace(/---+/g, '')
-          .replace(/\n{3,}/g, '\n\n')
-          .trim();
+      // 1. Phonetic / Phone-ASR normalization before any index or RAG lookup
+      const { normalized: q, applied: phoneticApplied } = normalizePhoneAsr(rawQ);
 
-      // Match the agency's FAQs first.
-      //
-      // ORDERED BY sortOrder, like the orchestrator. This query had no
-      // ordering at all, so on a score tie the answer a citizen got was
-      // whichever row Postgres happened to return first — while the same
-      // question on WhatsApp got the one the agency had put at the top. Two
-      // engines, two answers, from the same FAQ table.
-      //
-      // On a tie the earlier FAQ wins (bestFaqMatch keeps the first), so
-      // position decides exactly as it does on WhatsApp.
+      // 2. Reuse in-flight speculative prefetch promise if one is already running
+      const { promise } = sharedVoicePrefetch.getOrRun(organizationId, q, async () =>
+        this.runSearchKnowledgeInternal(organizationId, q, phoneticApplied),
+      );
+      const result = await promise;
+      if (result && typeof result === 'object' && 'ok' in result && 'speak' in result) {
+        return result as ToolResult;
+      }
+      // If the in-flight prefetch came from FastPathService directly, wrap it as a ToolResult
+      if (result && typeof result === 'object' && 'tier' in result && 'speak' in result) {
+        const hit = result as any;
+        return {
+          ok: true,
+          speak: hit.speak,
+          data: {
+            ...hit.data,
+            latencyMs: hit.latencyMs,
+            fastPathTier: hit.tier,
+          },
+        };
+      }
+      return this.runSearchKnowledgeInternal(organizationId, q, phoneticApplied);
+    } catch (e) {
+      return this.failed('search_knowledge', e);
+    }
+  }
+
+  private async runSearchKnowledgeInternal(
+    organizationId: string,
+    q: string,
+    phoneticApplied: string[],
+  ): Promise<ToolResult> {
+    try {
+      /** Strip markdown and TTS-hostile punctuation so replies are spoken-ready */
+      const stripMd = (text: string): string => formatForSpeech(text);
+
+      // Match the agency's FAQs first, and fetch org metadata for tenant-scoped fast-path.
       const [faqs, org] = await Promise.all([
         prisma.faqEntry.findMany({
           where: { organizationId, isActive: true },
           select: { question: true, answer: true },
           orderBy: { sortOrder: 'asc' },
         }),
-        prisma.organization.findUnique({ where: { id: organizationId }, select: { name: true } }),
+        prisma.organization.findUnique({ where: { id: organizationId }, select: { name: true, slug: true, industry: true } }),
       ]);
-      // The SAME rule WhatsApp uses (faq-match.ts). This used to accept any
-      // FAQ sharing one 4+ letter word with the question — "what", "gombe",
-      // "state" — so "What events are happening in Gombe State in December?"
-      // was read the GOHEALTH premium FAQ and the knowledge base holding the
-      // December lineup was never searched.
+
+      // 3. Tiered Deterministic Fast-Path (5–50 ms) ahead of Vector RAG (1,500+ ms)
+      //    Guarded by NON_MDA_RE / NON_PROJECT_RE and scoped by tenant.
       const faq = bestFaqMatch(faqs, q, org?.name);
+      if (!faq) {
+        const fastHit = this.fastPath.lookup(organizationId, q, org ? { name: org.name, slug: org.slug, category: org.industry } : null);
+        if (fastHit) {
+          return {
+            ok: true,
+            speak: fastHit.speak,
+            data: {
+              ...fastHit.data,
+              fastPathTier: fastHit.tier,
+              latencyMs: fastHit.latencyMs,
+              phoneticApplied,
+            },
+          };
+        }
+      }
 
       // The knowledge base is searched EVEN WHEN an FAQ matched: the FAQ is
       // the agency's short answer and the knowledge base often holds the

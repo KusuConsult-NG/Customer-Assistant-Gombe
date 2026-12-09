@@ -1,9 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { ttsModelFor } from './tts-models';
 import { AceLogger } from '../config/logger';
 import { prisma } from '@ace/database';
 import { chatCompletionsUrl, llmConfig } from '@ace/orchestrator';
 import WebSocket from 'ws';
+import { DEEPGRAM_KEYTERMS } from '../knowledge/fast-path/phonetic-normalizer';
+import { ENDPOINTING_MS, TtsCacheService } from './tts-cache.service';
+import { sanitizeForTts } from '../agent-tools/spoken-formatter';
 
 // ─── ElevenLabs model selection ──────────────────────────────────────────────
 //
@@ -33,6 +36,11 @@ export function deepgramModel(): string {
 @Injectable()
 export class VoiceAiService {
   private logger = new AceLogger('VoiceAiService');
+  private readonly ttsCache: TtsCacheService;
+
+  constructor(@Optional() ttsCache?: TtsCacheService) {
+    this.ttsCache = ttsCache ?? new TtsCacheService();
+  }
 
   // ─── Deepgram STT ─────────────────────────────────────────────────────────
 
@@ -97,10 +105,15 @@ export class VoiceAiService {
       punctuate:    'true',
       smart_format: 'true',
       vad_events:   'true',
+      endpointing:  String(ENDPOINTING_MS),
       encoding:     audio.encoding,
       sample_rate:  String(audio.sampleRate),
       channels:     String(audio.channels ?? 1),
     });
+    // Short, measured Gombe keyterm list — avoids over-boosting ordinary speech.
+    for (const term of DEEPGRAM_KEYTERMS) {
+      params.append('keywords', `${term}:1`);
+    }
 
     try {
       const ws = new WebSocket(`wss://api.deepgram.com/v1/listen?${params}`, {
@@ -281,6 +294,27 @@ export class VoiceAiService {
   ): Promise<boolean> {
     const apiKey  = process.env.ELEVENLABS_API_KEY;
     const voiceId = process.env.ELEVENLABS_VOICE_ID || 'EXAVITQu4vr4xnSDxMaL';
+    const speakText = sanitizeForTts(text);
+    if (!speakText) return false;
+
+    if (twilioWs.readyState !== WebSocket.OPEN) return false;
+    if (signal?.aborted) return false;
+
+    // 1. Fast-path PII-safe disk cache (< 20 ms playback for static openings/disclosures/fillers)
+    const cached = this.ttsCache.get(speakText, voiceId, 'ulaw_8000');
+    if (cached && cached.length > 0) {
+      const CHUNK_SIZE = 640; // 20 ms of 8 kHz μ-law
+      for (let offset = 0; offset < cached.length; offset += CHUNK_SIZE) {
+        if (signal?.aborted || twilioWs.readyState !== WebSocket.OPEN) break;
+        const slice = cached.subarray(offset, offset + CHUNK_SIZE);
+        twilioWs.send(JSON.stringify({
+          event: 'media',
+          streamSid,
+          media: { payload: slice.toString('base64') },
+        }));
+      }
+      return true;
+    }
 
     if (!apiKey) {
       this.logger.error(
@@ -289,8 +323,6 @@ export class VoiceAiService {
       );
       return false;
     }
-    if (twilioWs.readyState !== WebSocket.OPEN) return false;
-    if (signal?.aborted) return false;
 
     const modelId = ttsModelFor(language);
 
@@ -304,7 +336,7 @@ export class VoiceAiService {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            text,
+            text:           speakText,
             model_id:       modelId,
             voice_settings: { stability: 0.4, similarity_boost: 0.8, speed: 1.05 },
           }),

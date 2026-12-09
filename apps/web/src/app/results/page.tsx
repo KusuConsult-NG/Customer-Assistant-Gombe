@@ -147,7 +147,7 @@ export default function ResultsCollationPage() {
             <CheckSquare className="h-6 w-6 text-emerald-600" />
             Live Form EC8A Collation (Parallel Vote Tabulation)
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Polling-unit vote aggregation with automatic over-voting &amp; arithmetic integrity checks. Verified and provisional totals are strictly separated.
           </p>
         </div>
@@ -173,21 +173,21 @@ export default function ResultsCollationPage() {
             <div className="rounded-lg border border-emerald-300 bg-white dark:bg-slate-900 p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">Verified EC8A Totals</span>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
                   {summary.verified.unitsReported.toLocaleString()} / {summary.totalPollingUnits.toLocaleString()} PUs
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-2 pt-1">
                 <div>
-                  <div className="text-xs text-slate-500">APC</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">APC</div>
                   <div className="text-2xl font-bold text-emerald-700">{(summary.verified.partyTotals.APC ?? 0).toLocaleString()}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-slate-500">PDP</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">PDP</div>
                   <div className="text-2xl font-bold">{(summary.verified.partyTotals.PDP ?? 0).toLocaleString()}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-slate-500">NNPP / Other</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">NNPP / Other</div>
                   <div className="text-2xl font-bold">
                     {((summary.verified.partyTotals.NNPP ?? 0) + (summary.verified.partyTotals.OTHER ?? 0)).toLocaleString()}
                   </div>
@@ -199,21 +199,21 @@ export default function ResultsCollationPage() {
             <div className="rounded-lg border bg-white dark:bg-slate-900 p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-amber-700">Provisional (Unverified Field Reports)</span>
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
                   {summary.provisional.unitsReported.toLocaleString()} PUs · {summary.flaggedSubmissions} flagged
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-2 pt-1">
                 <div>
-                  <div className="text-xs text-slate-500">APC</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">APC</div>
                   <div className="text-2xl font-bold text-amber-700">{(summary.provisional.partyTotals.APC ?? 0).toLocaleString()}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-slate-500">PDP</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">PDP</div>
                   <div className="text-2xl font-bold">{(summary.provisional.partyTotals.PDP ?? 0).toLocaleString()}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-slate-500">NNPP / Other</div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400">NNPP / Other</div>
                   <div className="text-2xl font-bold">
                     {((summary.provisional.partyTotals.NNPP ?? 0) + (summary.provisional.partyTotals.OTHER ?? 0)).toLocaleString()}
                   </div>
@@ -226,7 +226,7 @@ export default function ResultsCollationPage() {
 
       {/* EC8A Entry form */}
       <form onSubmit={submitEc8a} className="rounded-lg border bg-white dark:bg-slate-900 p-4 space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-2">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 flex items-center gap-2">
           <Plus className="h-4 w-4" /> Enter Polling Unit Form EC8A
         </h2>
         <div className="grid gap-3 sm:grid-cols-4">
@@ -250,13 +250,13 @@ export default function ResultsCollationPage() {
 
       {/* Verification Queue */}
       <section className="rounded-lg border bg-white dark:bg-slate-900 p-4 space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           Verification Queue &amp; Recent Submissions ({rows.length})
         </h2>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b text-left uppercase text-slate-500">
+              <tr className="border-b text-left uppercase text-slate-500 dark:text-slate-400">
                 <th className="py-2 pr-3">PU / LGA</th>
                 <th className="py-2 pr-3">Channel</th>
                 <th className="py-2 pr-3 text-right">Accredited</th>
@@ -272,7 +272,7 @@ export default function ResultsCollationPage() {
                 <tr key={r.id}>
                   <td className="py-2 pr-3">
                     <div className="font-mono font-semibold">{r.pollingUnitCode}</div>
-                    <div className="text-slate-500">{r.lga} · {r.registrationArea}</div>
+                    <div className="text-slate-500 dark:text-slate-400">{r.lga} · {r.registrationArea}</div>
                   </td>
                   <td className="py-2 pr-3">{r.channel}</td>
                   <td className="py-2 pr-3 text-right">{r.accreditedVoters}</td>
@@ -321,7 +321,7 @@ export default function ResultsCollationPage() {
               ))}
               {!loading && rows.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="py-6 text-center text-slate-500">
+                  <td colSpan={8} className="py-6 text-center text-slate-500 dark:text-slate-400">
                     No Form EC8A submissions yet. Enter one above or receive via 2G SMS (`RES &lt;PU&gt; ACC … APC …`).
                   </td>
                 </tr>
@@ -334,13 +334,13 @@ export default function ResultsCollationPage() {
       {/* 11-LGA breakdown */}
       {summary && (
         <section className="rounded-lg border bg-white dark:bg-slate-900 p-4 space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             11-LGA Collation Breakdown
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b text-left text-xs uppercase text-slate-500">
+                <tr className="border-b text-left text-xs uppercase text-slate-500 dark:text-slate-400">
                   <th className="py-2 pr-3">LGA</th>
                   <th className="py-2 pr-3 text-right">Verified PUs</th>
                   <th className="py-2 pr-3 text-right">Verified APC</th>
