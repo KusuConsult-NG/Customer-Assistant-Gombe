@@ -69,7 +69,7 @@ jobs:
         env:
           # The repository variable wins when it is set; otherwise the known
           # production address, so this works with no setup at all.
-          API_BASE_URL: ${{ vars.API_BASE_URL || 'https://ace-api-n7ix.onrender.com' }}
+          API_BASE_URL: ${{ vars.API_BASE_URL || 'https://gombe-api-3ios.onrender.com' }}
         run: |
           if [ -z "$API_BASE_URL" ]; then
             # Only reachable if someone sets the variable to an empty string.
